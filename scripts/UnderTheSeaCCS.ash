@@ -930,12 +930,22 @@ void main(int round, monster mob, string page_text) {
                 if (last_monster().phylum == $phylum[plant])
                     use_skill($skill[Tear Away your Pants!]);
                 if (get_property("seahorseName") == "") {
-                    if ((!contains_text(get_property("banishedMonsters"), "sea cow:")
+                    // The cowboy is the only lasso source and the sea cow the
+                    // only leather source, so banishing either while its drop
+                    // is still needed keeps the shortage running -- and a
+                    // lasso shortage strands the seahorse as a fight with no
+                    // ending. Skip this whole banish block for a not-done
+                    // cowboy or sea cow -- both the free_run below and the
+                    // Lightning Bolt are banishes -- and let them fall
+                    // through to the kill path for the drop chance.
+                    if ((last_monster() != $monster[sea cowboy] || doneWithCowboy())
+                        && (last_monster() != $monster[sea cow] || doneWithSeaCow())
+                        && ((!contains_text(get_property("banishedMonsters"), "sea cow:")
                         && !contains_text(get_property("banishedMonsters"), "sea cowboy"))
                         || (!contains_text(get_property("banishedMonsters"), "Mer-kin rustler")
                         && !contains_text(get_property("banishedMonsters"), "sea cowboy"))
                         || (!contains_text(get_property("banishedMonsters"), "sea cow:")
-                        && !contains_text(get_property("banishedMonsters"), "Mer-kin rustler"))){
+                        && !contains_text(get_property("banishedMonsters"), "Mer-kin rustler")))){
                             if (last_monster() == $monster[Mer-kin rustler] && get_property("_curveballFightsLeft").to_int() > 0 && get_property("_curveballMonster") == "some fish"){
                                 use_if_have_skill(page_text, $skill[Sea *dent: Talk to Some Fish]);
                                 if (last_monster() == $monster[some fish])
@@ -992,10 +1002,11 @@ void main(int round, monster mob, string page_text) {
                 // The sea cowboy is the only monster here that drops a sea
                 // lasso, so running from one while short of a lasso keeps the
                 // shortage running too -- and the shortage is exactly what turns
-                // a seahorse into a fight with no ending. Kill it instead and
-                // take the drop chance.
-                if (last_monster() != $monster[sea cowboy]
+                // a seahorse into a fight with no ending. Same for the sea cow
+                // and its leather. Kill them instead and take the drop chance.
+                if ((last_monster() != $monster[sea cowboy]
                     || item_amount($item[sea lasso]) > 0)
+                    && (last_monster() != $monster[sea cow] || doneWithSeaCow()))
                     free_run(page_text, false);
                 free_kill(page_text, false);
                 cleanUp();

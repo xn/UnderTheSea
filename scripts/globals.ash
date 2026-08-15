@@ -654,8 +654,15 @@ import <seedfinder/seedfinder.ash>;
     }
 
     boolean doneWithCowboy(){
+        // Each lasso is worth 3 training points, but the tame itself consumes
+        // a lasso beyond the 20 training points, so one full lasso must stay
+        // in reserve. A threshold of 21 scores 7 lassos from scratch as
+        // "done" (3*7=21) even though training to 20 eats all 7; 23 requires
+        // the spare in every case (8 from scratch = 24, trained-20 plus one
+        // in hand = 23) without over-asking mid-training (17 + two lassos =
+        // 23: one throw caps training, one remains for the tame).
         boolean bool = true;
-        if (to_int(get_property("lassoTrainingCount")) + (3*item_amount($item[sea lasso])) < 21)
+        if (to_int(get_property("lassoTrainingCount")) + (3*item_amount($item[sea lasso])) < 23)
             bool = false;
         return bool;
     }
