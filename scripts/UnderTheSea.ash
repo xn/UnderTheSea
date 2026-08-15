@@ -246,9 +246,8 @@ familiar chosenFamiliar = $familiar[none]; //For kidoblivious
             dreadSeedCheck();
         if (get_property("autumnatonQuestLocation") == "" && item_amount($item[autumn-aton]) > 0)
             useAutumnaton();
-        if (to_int(get_property("_universeCalculated")) < min(2, to_int(get_property("skillLevel144"))) && uniAdv <= my_adventures())
-            if (universe() == my_adventures())
-                cli_execute("numberology 69");
+        if (to_int(get_property("_universeCalculated")) < min(2, to_int(get_property("skillLevel144"))) && (reverse_numberology() contains 69))
+            cli_execute("numberology 69");
         if (to_int(get_property("trainsetPosition")) >= to_int(get_property("lastTrainsetConfiguration")) + 42) {
             visit_url("campground.php?action=workshed");
             trainset();
