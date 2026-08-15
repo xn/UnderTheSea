@@ -210,28 +210,18 @@ import <seedfinder/seedfinder.ash>;
             && available_amount($item[comb jelly]) == 0
             && !pulledToday($item[comb jelly]))
             n += 1;
-        // One slot for the skate blade while the war is still open -- same test
-        // the cleanup loop uses to decide it has work left. Holey Rollers only
-        // fires with a blade equipped; without one the zone serves Picking
-        // Sides instead, so the park costs an extra turn and an extra forced
-        // noncombat. Unreserved, a discretionary pull elsewhere takes the slot
-        // and the phase is left to chance.
-        // Path check first: skatePark() is only reachable on path 55 or on a
-        // path-0 Yogurt run, and skateParkStatus defaults to "war", so without
-        // it a path-0 Shub/Dad run would hold the slot all run for a pull it
-        // never makes.
+        // Reserve a pull slot for the skate blade while the war is open: Holey
+        // Rollers only fires with a blade equipped. Path-gated, since
+        // skateParkStatus defaults to "war" and only these paths reach the park.
         if ((my_path().id == 55 || boss == "Yogurt")
             && get_property("skateParkStatus") == "war"
             && !contains_text($location[The Skate Park].noncombat_queue, "Holey Rollers")
             && available_amount($item[skate blade]) == 0
             && !pulledToday($item[skate blade]))
             n += 1;
-        // One slot for the Shub deleveler while he is alive and the banked
-        // delevelers cannot floor him (multiplicative test -- a raw shavings
-        // count passes mixes the CCS's product math rejects). While Yog-Urt
-        // is still ahead, two shavings are spoken for: her deleveler ladder
-        // throws up to two before Shub is fought, so a bank that is exactly
-        // at the floor today is below it by then.
+        // Reserve a pull slot for the Shub deleveler while he is alive and the
+        // bank cannot floor him. Multiplicative, matching the CCS. Two shavings
+        // are already spoken for while Yog-Urt is ahead.
         if (get_property("shubJigguwattDefeated") == "false"
             && shubPrepShort(get_property("yogUrtDefeated") == "false" ? 2 : 0)
             && item_amount($item[null-day exploit]) == 0
@@ -392,17 +382,9 @@ import <seedfinder/seedfinder.ash>;
             equip($item[Elf Guard SCUBA tank]);
         }
     }
-    // Pants for the underwater combat outfits. On a path-55 run whose account
-    // opted in via the Kramco (see kramcoCoversScaleMail), the scale-mail
-    // pull is skipped and the trunks (free from the Old Man, +90 all stats
-    // underwater) fill the slot; MP rides on topUpMp()'s free rests and soda
-    // water as it already does between casts. Mirrors swimmingTrunks() under
-    // Driving Waterproofly: slot left to the maximizer. Path 0 has no
-    // scale-mail pull at all (the storage-pull loop is path-55-only), and
-    // swimmingTrunks()'s path-0 branch is a waterbreathing container, not
-    // pants -- so a path-0 account without a stocked scale-mail leaves the
-    // slot to the maximizer, where it used to abort "Missing"; announced
-    // once so the change is observable.
+    // Pants for the underwater combat outfits. Returns "" to leave the slot to
+    // the maximizer when no scale-mail was pulled; the trunks are free and give
+    // +90 all stats underwater.
     boolean warnedPantsFallback;
     string underwaterPants(){
         if (available_amount($item[scale-mail underwear]) > 0)
