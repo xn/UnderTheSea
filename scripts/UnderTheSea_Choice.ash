@@ -69,7 +69,6 @@ void main(int whichchoice, string page) {
         case 1340:
         case 1387:
         case 1467:
-        case 1596:
             run_choice(3);
             break;
 
@@ -84,6 +83,18 @@ void main(int whichchoice, string page) {
             break;
 
         // ── More complex cases ────────────────────────────────────────────
+        case 1596:
+            // Archaeologist's Spade dig. "Dig up a skeleton" is only offered
+            // when the dig zone has skeleton monsters, and the zone is the
+            // SERVER's last-adventured location -- not necessarily where the
+            // script thinks it is. Back out rather than submitting an option
+            // that is not on the page, which aborts the whole run.
+            if (contains_text(page, "Dig up a skeleton"))
+                run_choice(3);
+            else
+                run_choice(4);
+            break;
+
         case 312:
             if (get_property("intenseCurrents") == "true"){
                 run_choice(3);

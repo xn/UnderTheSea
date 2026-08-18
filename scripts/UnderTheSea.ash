@@ -1095,13 +1095,28 @@ familiar chosenFamiliar = $familiar[none]; //For kidoblivious
                     adv($location[An octopus's garden]);
                 }
                 while (my_location() != $location[the skeleton store] && item_amount($item[wriggling flytrap pellet]) == 0){
-                    if (get_property("skeletonStoreAvailable") == false)
+                    if (get_property("skeletonStoreAvailable") == false){
                         visit_url("shop.php?whichshop=meatsmith&action=talk");
+                        // The talk leaves the quest-start dialog (choice 1059)
+                        // pending, and adv() below trips over it and aborts --
+                        // accept the quest here instead.
+                        if (handling_choice())
+                            run_choice(1);
+                    }
                     adv($location[The skeleton store]);
                 }
                 while(to_int(get_property("_archSpadeDigs")) < 11 && item_amount($item[wriggling flytrap pellet]) == 0){
+                    int digsBefore = to_int(get_property("_archSpadeDigs"));
                     maximize("item drop",false);
                     use($item[Archaeologist's Spade]);
+                    // The spade digs at the SERVER's last-adventured zone, which
+                    // my_location() misreports after an abort mid-adv(). A dig
+                    // that offered no skeleton leaves the counter untouched (the
+                    // choice script backs out via "I'm done digging"), so one
+                    // store adventure re-aims the spade before the next try.
+                    if (to_int(get_property("_archSpadeDigs")) == digsBefore
+                        && item_amount($item[wriggling flytrap pellet]) == 0)
+                        adv($location[The Skeleton Store]);
                 }
             }
             // Get citizen/RWB ray on neptune flytrap
