@@ -601,7 +601,8 @@ familiar chosenFamiliar = $familiar[none]; //For kidoblivious
         // liftBeatenUp() rather than the old inline pair: that version made
         // the rest fallback unreachable whenever the Walrus was known, so a
         // walrus-owning character at 0 MP left here still Beaten Up.
-        liftBeatenUp();
+        if (item_amount($item[teflon ore]) > 0)
+            liftBeatenUp();
         post_adv();
     }
 
@@ -629,6 +630,11 @@ familiar chosenFamiliar = $familiar[none]; //For kidoblivious
     }
 
     void skatePark() {
+        // Refresh the war status from the zone page itself; the property can
+        // be stale, and a skatePark() call for a finished war must do nothing.
+        visit_url("sea_skatepark.php");
+        if (get_property("skateParkStatus") != "war")
+            return;
         NCforce();
         if (get_property("noncombatForcerActive") != "true" && (parkaForceAvailable() || leftSkiAvailable()))
             gymnasium();
@@ -857,29 +863,26 @@ familiar chosenFamiliar = $familiar[none]; //For kidoblivious
         if (!contains_text(get_property("_perilLocations"), "196") && available_amount($item[mer-kin digpick]) == 0){
             mood("spookyres");
             use_familiar("itdrop");
-            cli_execute("unequip peridot of peril");
             codpiece("blood cubic zirconia, peridot of peril");
-            tempEquipment("spooky res", swimmingTrunks() + if_equip($item[The Eternity Codpiece]) + "monodent of the sea" + if_equip($item[blood cubic zirconia]) + bathysphere($item[none]));
+            tempEquipment("spooky res", swimmingTrunks() + if_equip($item[The Eternity Codpiece]) + "monodent of the sea," + bathysphere($item[none]));
             adv1($location[Anemone Mine]);
         } else if (!contains_text(get_property("_perilLocations"), "195")){
             mood("hotres");
             use_familiar("itdrop");
-            cli_execute("unequip peridot of peril");
             codpiece("blood cubic zirconia, peridot of peril");
-            tempEquipment("hot res", swimmingTrunks() + if_equip($item[The Eternity Codpiece]) + "monodent of the sea" + bathysphere($item[none]));
+            tempEquipment("hot res", swimmingTrunks() + if_equip($item[The Eternity Codpiece]) + "monodent of the sea," + bathysphere($item[none]));
             adv1($location[the marinara trench]);
         } else if (!contains_text(get_property("_perilLocations"), "197")){
             mood("sleazeres");
             use_familiar("itdrop");
             codpiece("blood cubic zirconia, peridot of peril");
-            tempEquipment("sleaze res", swimmingTrunks() + if_equip($item[The Eternity Codpiece]) + "monodent of the sea" + bathysphere($item[none]));
-            adv1($location[the dive bar]); 
+            tempEquipment("sleaze res", swimmingTrunks() + if_equip($item[The Eternity Codpiece]) + "monodent of the sea," + bathysphere($item[none]));
+            adv1($location[the dive bar]);
         } else if (!contains_text(get_property("_perilLocations"), "196")){
             mood("spookyres");
             use_familiar("itdrop");
-            cli_execute("unequip peridot of peril");
             codpiece("blood cubic zirconia, peridot of peril");
-            tempEquipment("spooky res", swimmingTrunks() + if_equip($item[The Eternity Codpiece]) + "monodent of the sea" + bathysphere($item[none]));
+            tempEquipment("spooky res", swimmingTrunks() + if_equip($item[The Eternity Codpiece]) + "monodent of the sea," + bathysphere($item[none]));
             adv1($location[Anemone Mine]);
         } else {
             tempEquipment("item drop","monodent of the sea");
@@ -888,7 +891,9 @@ familiar chosenFamiliar = $familiar[none]; //For kidoblivious
         codpiece("none");
     }
 
-    void summon(monster mon){
+    // Returns false when no summon source could produce the fight, so callers
+    // can fall back (e.g. to direct adventuring) instead of aborting the run.
+    boolean summon(monster mon){
         if (haveLocketMonster[mon] && !contains_text(get_property("_locketMonstersFought"),to_int(mon)) && count_substring(get_property("_locketMonstersFought"),",") < 2) {
             cli_execute("reminisce " + mon);
         } else {
@@ -908,25 +913,24 @@ familiar chosenFamiliar = $familiar[none]; //For kidoblivious
                 // in choice 1387 if nothing auto-resolved it.
                 if (handling_choice() && last_choice() == 1387)
                     run_choice(3);
-            } else if (have_skill($skill[just the facts])){
-                if (item_amount($item[pocket wish]) == 0){
-                    if (my_class() == $class[accordion thief]){
-                        tempEquipment("item drop", if_equip($item[peridot of peril]));
-                        adv($location[The Overgrown Lot]);
-                    } else {
-                        abort("Shouldn't be here, DM Fart Scauce");
-                    }
+            } else {
+                // An AT with Just the Facts can farm the wish from the Lot.
+                if (item_amount($item[pocket wish]) == 0
+                    && have_skill($skill[just the facts])
+                    && my_class() == $class[accordion thief]){
+                    tempEquipment("item drop", if_equip($item[peridot of peril]));
+                    adv($location[The Overgrown Lot]);
                 }
                 if (item_amount($item[pocket wish]) > 0) {
                     tempEquipment("item drop",if_equip($item[legendary seal-clubbing club]) + if_equip($item[McHugeLarge left pole]));
                     cli_execute("genie monster " + mon);
                     run_combat();
-                } else
-                    abort("This is an old line that should not happen any more. If you hit this you've hit a bug, let FS know");
-            } else {
-                abort("This is an old line that should not happen any more. If you hit this you've hit a bug, let FS know");
+                } else {
+                    return false;
+                }
             }
         }
+        return true;
     }
 
     boolean MomNCyber(){
@@ -1058,25 +1062,25 @@ familiar chosenFamiliar = $familiar[none]; //For kidoblivious
                 if (ps == $stat[moxie] && have_item($item[tearaway pants])) {
                     equip($item[tearaway pants]);
                     visit_url("guild.php?place=challenge");
-                    return;
-                }
-                if (get_property(questProp[ps]) == "unstarted")
+                } else {
+                    if (get_property(questProp[ps]) == "unstarted")
+                        visit_url("guild.php?place=challenge");
+                    if (doSWord() == true)
+                        use_familiar($familiar[Sword of S Words]);
+                    else if (have_familiar($familiar[red-nosed snapper]))
+                        use_familiar("itdrop");
+                    else
+                        use_familiar("-combat");
+                    if (my_familiar() == $familiar[red-nosed snapper])
+                        cli_execute("snapper fish");
+                    while (get_property(questProp[ps]) == "started") {
+                        tempEquipment("item drop","monodent of the sea," + if_equip($item[M&ouml;bius ring]) + if_equip($item[everfull dart holster])
+                            + if_equip($item[spring shoes]) + if_equip($item[toy cupid bow]) + if_equip($item[designer sweatpants]) + baseball_equip());
+                        mood("itdrop");
+                        adv1(questLoc[ps]);
+                    }
                     visit_url("guild.php?place=challenge");
-                if (doSWord() == true)
-                    use_familiar($familiar[Sword of S Words]);
-                else if (have_familiar($familiar[red-nosed snapper]))
-                    use_familiar("itdrop");
-                else
-                    use_familiar("-combat");
-                if (my_familiar() == $familiar[red-nosed snapper])
-                    cli_execute("snapper fish");
-                while (get_property(questProp[ps]) == "started") {
-                    tempEquipment("item drop","monodent of the sea," + if_equip($item[M&ouml;bius ring]) + if_equip($item[everfull dart holster])
-                        + if_equip($item[spring shoes]) + if_equip($item[toy cupid bow]) + if_equip($item[designer sweatpants]) + baseball_equip());
-                    mood("itdrop");
-                    adv1(questLoc[ps]);
                 }
-                visit_url("guild.php?place=challenge");
             }
             if (get_property("questG03Ego") == "unstarted") {
                 visit_url("guild.php?place=ocg");
@@ -1311,7 +1315,7 @@ familiar chosenFamiliar = $familiar[none]; //For kidoblivious
 
     void rivetHunt(){
     if (item_amount($item[rusty rivet]) < 8 && to_slot(divingHelmet()) != $slot[hat]) {
-        if (have_item($item[Cursed monkey's paw]) && count_summons() >= 1 && !highShiny()){
+        if (count_summons() >= 1 && !highShiny()){
             mood("itdrop");
             if (have_effect($effect[shadow waters]) == 0)
                 shadowRift();
@@ -1342,7 +1346,7 @@ familiar chosenFamiliar = $familiar[none]; //For kidoblivious
                 summon($monster[unholy diver]);
             }
 
-            if (baseballPlayers() >= 9)
+            if (baseballPlayers() >= 9 && contains_text(get_property("baseballTeam"),"745"))
                 baseballD();
 
             // Divers #2..n, cheapest source first: the insurance egg is a free
@@ -1364,7 +1368,7 @@ familiar chosenFamiliar = $familiar[none]; //For kidoblivious
                 if (!use_familiar($familiar[jill-of-all-trades]))
                     use_familiar("itdrop");
             }
-                tempEquipment("item drop", diverSaber() + if_equip($item[blood cubic zirconia]) + if_equip($item[toy cupid bow]));
+                tempEquipment("item drop", diverSaber() + if_equip($item[blood cubic zirconia]) + if_equip($item[baseball diamond]) + if_equip($item[toy cupid bow]));
                 if (!diverForceReady()){
                     // Probabilistic roll: now the squint and the ray earn
                     // their keep.
@@ -1381,12 +1385,19 @@ familiar chosenFamiliar = $familiar[none]; //For kidoblivious
                         run_choice(3);
                 } else if (timeSpinnerFight($monster[unholy diver])) {
                 } else if (count_summons() >= 1) {
-                summon($monster[unholy diver]);
-                run_combat();
+                    if (summon($monster[unholy diver]))
+                        run_combat();
+                    else
+                        break;
                 } else {
                     break;
                 }
             }
+            // One or two rivets short of the eight: a monkey paw wish is
+            // cheaper than a pull.
+            while (item_amount($item[rusty rivet]) > 5 && item_amount($item[rusty rivet]) < 8
+                && get_property("_monkeyPawWishesUsed").to_int() < 5)
+                cli_execute("monkeypaw wish rusty rivet");
             if (item_amount($item[rusty rivet]) < 8
                 && !contains_text(get_property("_roninStoragePulls"), "3604"))
                 pullSequence($item[rusty rivet]);
@@ -1573,7 +1584,7 @@ void seaMonkees() {
         use_familiar("itdrop");
         if (my_familiar() == $familiar[red-nosed snapper])
             cli_execute("snapper mer-kin");
-        cli_execute("unequip blood cubic zirconia; unequip peridot of peril; unequip heartstone");
+        cli_execute("unequip peridot of peril");
         codpiece("blood cubic zirconia, heartstone");
         if (get_property("_steelyEyedSquintUsed") == false)
             mood("superitdrop");
@@ -2194,9 +2205,7 @@ void colosseumRound() {
 // routinely free.
 // TODO: the Deep-Tainted Mind loop still open-codes an older version of this.
 boolean burnTurnElsewhere() {
-    if (get_property("skateParkStatus") == "war"
-        && !contains_text($location[The Skate Park].noncombat_queue,
-            "Holey Rollers")) {
+    if (get_property("skateParkStatus") == "war") {
         skatePark();
         return true;
     }
@@ -2659,10 +2668,7 @@ void sorceress() {
                     post_adv();
                 } else {
                     while (have_effect($effect[Deep-Tainted Mind]) > 0) {
-                        if (get_property("skateParkStatus") == "war"
-                            && !contains_text(
-                                $location[The Skate Park].noncombat_queue,
-                                "Holey Rollers")) {
+                        if (get_property("skateParkStatus") == "war") {
                             skatePark();
                         } else if (item_amount($item[Mer-kin thighguard]) == 0
                             || item_amount($item[Mer-kin headguard]) == 0) {
@@ -2681,8 +2687,7 @@ void sorceress() {
         }
 
         // Skate park war cleanup
-        while (get_property("skateParkStatus") == "war"
-            && !contains_text($location[The Skate Park].noncombat_queue, "Holey Rollers"))
+        while (get_property("skateParkStatus") == "war")
             skatePark();
         if (get_property("_skateBuff1") == "false")
             visit_url("sea_skatepark.php?action=state2buff1");
@@ -2773,9 +2778,7 @@ void sorceress() {
 
     if (my_path().id == 55){
         // ── Post-YogUrt skate park / gladiator gear ───────────────────────────────
-        while (get_property("skateParkStatus") == "war"
-            && !contains_text($location[The Skate Park].noncombat_queue,
-                "Holey Rollers"))
+        while (get_property("skateParkStatus") == "war")
             skatePark();
         if (get_property("_skateBuff1") == "false")
             visit_url("sea_skatepark.php?action=state2buff1");

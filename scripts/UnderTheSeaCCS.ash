@@ -595,7 +595,7 @@ void main(int round, monster mob, string page_text) {
                 if (my_familiar() == $familiar[Melodramedary]){
                     use_skill($skill[%fn, spit on them!]);
                 }
-                if (have_equipped($item[Fourth of May Cosplay Saber]));
+                if (have_equipped($item[Fourth of May Cosplay Saber]))
                     use_skill($skill[Use the Force]);
             }
             if (current_round() > 0)
@@ -1056,8 +1056,10 @@ void main(int round, monster mob, string page_text) {
                 && item_amount($item[mer-kin killscroll]) > 0
                 && current_round() > 0 && last_monster().phylum == $phylum[mer-kin])
                 throw_item($item[mer-kin killscroll]);
-            foreach sk in $skills[Launch spikolodon spikes, MCHUGELARGE avalanche]
-                use_if_have_skill(page_text, sk);
+            if (get_property("skateParkStatus") == "war"){
+                foreach sk in $skills[Launch spikolodon spikes, MCHUGELARGE avalanche]
+                    use_if_have_skill(page_text, sk);
+            }
             if (free_monster(last_monster())) {
                 if (bcz_gaze_ready())
                     use_skill($skill[BCZ: Refracted Gaze]);

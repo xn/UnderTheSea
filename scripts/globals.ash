@@ -288,10 +288,13 @@ import <seedfinder/seedfinder.ash>;
         } else {
             string [int] slots = split_string(input, ",");
             foreach num in slots {
-                if (available_amount(to_item(slots[num])) == 0 ){
+                if (have_equipped(slots[num].to_item()))
+                    cli_execute("unequip " + slots[num]);
+                if (item_amount(to_item(slots[num])) == 0 ){
                     slots[num] = "";
                     continue;
                 }
+                print("Inserting "+ to_item(slots[num]) + " into Codpiece");
                 visit_url("choice.php?whichchoice=1588&option=1&which=" + (num + 1)
                     + "&iid=" + to_int(to_item(slots[num])));
             }
@@ -483,11 +486,9 @@ import <seedfinder/seedfinder.ash>;
     }
 
     string delay(){
-      //  if (contains_text(maximizerInput, "item drop")
-        //    && equipmentSelection[$slot[off-hand]] == $item[none]
-          //  && have_item($item[Kramco Sausage-o-Matic&trade;]))
-        //    equipmentSelection[$slot[off-hand]] = $item[Kramco Sausage-o-Matic&trade;];
-        return "";
+        if (have_item($item[Kramco Sausage-o-Matic&trade;]))
+            return if_equip($item[latte lovers member's mug]) + freeRun();
+        return freeRun();
     }
 
     void tempEquipment(string maximizerInput, string itemInput){
