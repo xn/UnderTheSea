@@ -561,6 +561,8 @@ familiar chosenFamiliar = $familiar[none]; //For kidoblivious
                 scale-mail underwear, Congressional Medal of Insanity,
                 Flash Liquidizer Ultra Dousing Accessory] {
                 if (available_amount(it) == 0 && !pulledToday(it)) {
+                    if (it == $item[Flash Liquidizer Ultra Dousing Accessory] && !have_item($item[closed-circuit pay phone]))
+                        continue;
                     if (it == $item[sea lasso] && (lowShiny() == true || (have_familiar($familiar[Sword of S Words]) && count_summons() >= 3)))
                         continue;
                     // Path-55 only, so path-0 outfits keep their scale-mail
@@ -1393,10 +1395,13 @@ familiar chosenFamiliar = $familiar[none]; //For kidoblivious
                     break;
                 }
             }
+            if (baseballPlayers() >= 9 && contains_text(get_property("baseballTeam"),"745"))
+                baseballD();
             // One or two rivets short of the eight: a monkey paw wish is
             // cheaper than a pull.
             while (item_amount($item[rusty rivet]) > 5 && item_amount($item[rusty rivet]) < 8
-                && get_property("_monkeyPawWishesUsed").to_int() < 5)
+                && get_property("_monkeyPawWishesUsed").to_int() < 5
+                && have_item($item[cursed monkey's paw]))
                 cli_execute("monkeypaw wish rusty rivet");
             if (item_amount($item[rusty rivet]) < 8
                 && !contains_text(get_property("_roninStoragePulls"), "3604"))

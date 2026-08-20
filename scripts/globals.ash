@@ -482,6 +482,14 @@ import <seedfinder/seedfinder.ash>;
             return if_equip($item[V for vivala mask]);
         if (available_amount($item[latte lovers member's mug]) > 0 && get_property("_latteBanishUsed") == false)
             return if_equip($item[latte lovers member's mug]);
+        // One free runaway per 5 full pounds; astro's version divided only
+        // the weight adjustment by 5, overcounting the charges.
+        if (have_familiar($familiar[Pair of Stomping Boots])
+            && (familiar_weight($familiar[Pair of Stomping Boots]) + weight_adjustment()) / 5
+                > get_property("_banderRunaways").to_int()){
+            use_familiar($familiar[Pair of Stomping Boots]);
+            return "";
+        }
         return freeKill();
     }
 
