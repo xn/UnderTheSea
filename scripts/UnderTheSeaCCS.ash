@@ -1,4 +1,4 @@
-import globals.ash;
+import UnderTheSeaGlobals.ash;
 import UnderTheSea.ash;
 
 // Attempt a free kill using available skills/items.
@@ -108,6 +108,8 @@ void free_run(string ptext, boolean banish) {
 
 // BCZ refracted gaze helper — checks stat threshold before casting
 boolean bcz_gaze_ready() {
+    if (get_property("NCtoC") == "true")
+        return false;
     return (my_basestat($stat[submysticality]) - 40000) > BCZcost("RefractedGazeCasts");
 }
 
@@ -235,6 +237,8 @@ string stallRound() {
 
 void cleanUp() {
     int loopCount = 0;  // declared outside loop so the guard actually works
+    if (item_amount($item[pulled red taffy]) > 0 && my_location().environment == "underwater")
+        throw_item($item[pulled red taffy]);
     int stalled = 0;    // stall rounds spent in total, across re-arms
     boolean opened = false;  // the openers get one pass, on a clear round
     // Whatever resolved before the consult was handed the fight, which only the
@@ -505,8 +509,11 @@ void main(int round, monster mob, string page_text) {
                 use_if_have_skill(page_text, $skill[Sea *dent: Talk to Some Fish]);
                 cleanUp();
             }
-            if (!free_monster(last_monster()))
+            if (!free_monster(last_monster())){
                 free_run(page_text, false);
+                if (have_equipped($item[greatest american pants]) || have_equipped(($item[navel ring of navel gazing])))
+                    runaway( );
+            }
             use_if_have_skill(page_text, $skill[Sea *dent: Talk to Some Fish]);
             use_if_have_skill(page_text, $skill[Prepare to reanimate your Foe]);
             darts();
@@ -782,7 +789,7 @@ void main(int round, monster mob, string page_text) {
                     free_kill(page_text, true);
                     cleanUp();
                 }
-            } else if (item_amount($item[sea cowbell]) >= 3 && item_amount($item[sea cowbell]) > 0 && to_int(get_property("lassoTrainingCount")) == 20) {
+            } else if (item_amount($item[sea cowbell]) >= 3 && item_amount($item[sea lasso]) > 0 && to_int(get_property("lassoTrainingCount")) == 20) {
                 if (last_monster().phylum == $phylum[plant])
                     use_skill($skill[Tear Away your Pants!]);
                 if (get_property("seahorseName") == "") {
@@ -940,7 +947,8 @@ void main(int round, monster mob, string page_text) {
 
         case $location[Mer-kin Elementary School]:
             if (free_monster(last_monster())) {
-                use_if_have_skill(page_text, $skill[BCZ: Refracted Gaze]);
+                if (get_property("NCtoC") != "true")
+                    use_if_have_skill(page_text, $skill[BCZ: Refracted Gaze]);
                 if (have_equipped($item[legendary seal-clubbing club]) && to_int(get_property("_clubEmBattlefieldUsed")) < 5 && get_property("NCtoC") != "true"){
                     use_skill($skill[Club 'Em Across the Battlefield]);
                 } else {
@@ -1096,6 +1104,8 @@ void main(int round, monster mob, string page_text) {
                 throw_item(yogHealing());
             if (equipped_amount($item[mer-kin prayerbeads]) < 2)
                 throw_item(yogHealing());
+            if (equipped_amount($item[mer-kin prayerbeads]) < 2)
+                throw_item(yogHealing());
             throw_items($item[Doc Galaktik's Homeopathic Elixir],$item[Doc Galaktik's Pungent Unguent]);
             cleanUp();
             attackCleanUp();
@@ -1156,8 +1166,10 @@ void main(int round, monster mob, string page_text) {
             if (get_property("_monsterHabitatsFightsLeft") == "0"
                 && to_int(get_property("_monsterHabitatsRecalled")) < 3)
                 use_skill($skill[RECALL FACTS: MONSTER HABITATS]);
-            if (!contains_text(get_property("trackedMonsters"),
-                "black crayon golem:McHugeLarge Slash")) {
+            // trackedMonsters records mafia's own capitalisation, so compare
+            // lowercased rather than guessing at it.
+            if (!contains_text(to_lower_case(get_property("trackedMonsters")),
+                "black crayon golem:mchugelarge slash")) {
                 foreach sk in $skills[Gallapagosian Mating Call, MCHUGELARGE SLASH]
                     use_if_have_skill(page_text, sk);
                 use_skill($skill[Club 'Em Into Next Week]);

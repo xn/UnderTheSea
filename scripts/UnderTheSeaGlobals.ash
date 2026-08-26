@@ -70,7 +70,7 @@ import <seedfinder/seedfinder.ash>;
 
     // Returns true if this monster can prvoide a free fight
     boolean free_monster(monster mob) {
-        return $monsters[black crayon golem, time cop, sausage goblin,
+        return $monsters[black crayon golem, Black Crayon Beetle, Black Crayon Man, Black Crayon Goblin, Black Crayon Undead Thing, Black Crayon Slime, time cop, sausage goblin,
             kid who is too old to be Trick-or-Treating,
             suburban security civilian, vandal kid] contains mob;
     }
@@ -273,7 +273,6 @@ import <seedfinder/seedfinder.ash>;
         void codpiece(string input) {
         if (!have_item($item[The Eternity Codpiece]))
             return;
-        visit_url("inventory.php?action=docodpiece");
         if (input == "none") {
             string verify = visit_url("inventory.php?action=docodpiece");
             if (!contains_text(verify, " mounted in slot #"))
@@ -295,8 +294,11 @@ import <seedfinder/seedfinder.ash>;
                     continue;
                 }
                 print("Inserting "+ to_item(slots[num]) + " into Codpiece");
+                visit_url("inventory.php?action=docodpiece");
                 visit_url("choice.php?whichchoice=1588&option=1&which=" + (num + 1)
                     + "&iid=" + to_int(to_item(slots[num])));
+                // Leave the codpiece choice rather than stranding the session in it.
+                visit_url("main.php");
             }
             string verify = visit_url("inventory.php?action=docodpiece");
             foreach num in slots {
@@ -432,7 +434,7 @@ import <seedfinder/seedfinder.ash>;
         if (have_effect($effect[everything looks yellow]) == 0){
             if (have_item($item[jurassic parka]))
                 cli_execute("parka dilophosaur; equip jurassic parka");
-            else if (have_item($item[April Shower Thoughts shield]))
+            else if (have_item($item[April Shower Thoughts shield]) && available_amount($item[spitball]) == 0 && item_amount($item[glob of wet paper]) > 0)
                 create($item[spitball]);
         }
     }
@@ -686,6 +688,75 @@ import <seedfinder/seedfinder.ash>;
             && get_property("merkinVocabularyMastery") == "0";
     }
 
+    int [item] HealingHP = {
+        $item[sea gel]:500,
+        $item[mer-kin healscroll]:300,
+        $item[waterlogged scroll of healing]:250,
+        $item[soggy used band-aid]:1000,
+        $item[New Age healing crystal]:500
+    };
+
+    float trueHPPercent(){
+        float n;
+        n = round((my_maxhp() - numeric_modifier("maximum hp"))/(my_buffedstat($stat[muscle]) + 3)*100);
+        n = n/100;
+        return n;
+    }
+
+    // Healing throws needed in the Yog-Urt fight, by prayerbeads equipped.
+    int [int] YogHealingsNeeded = {
+        0:21,
+        1:5,
+        2:3,
+        3:2
+    };
+
+    int YogHealingsOwned(){
+        int n;
+        foreach it in $items[sea gel,mer-kin healscroll,waterlogged scroll of healing,soggy used band-aid,New Age healing crystal]{
+            if (available_amount(it) > 0)
+                n += 1;
+        }
+        return n;
+    }
+
+    void YogHpCheck(){
+        int maxHeal = 1001;
+        int n;
+        foreach it in HealingHP {
+            if (n >= (available_amount($item[mer-kin prayerbeads]) <= 3 ? YogHealingsNeeded[available_amount($item[mer-kin prayerbeads])] : 2))
+                break;
+            if (available_amount(it) > 0){
+                if (HealingHP[it] < maxHeal)
+                    maxHeal = HealingHP[it];
+                n += 1;
+            }
+        }
+        int predictedMus = round(30 * (1+(numeric_modifier("Muscle Percent")/100)))+numeric_modifier("Muscle");
+        print ("Predicted Mus "+ predictedMus);
+        int predictedHP = round((predictedMus+3)*trueHPPercent()) + numeric_modifier("maximum hp");
+        print ("predicted HP " + predictedHP);
+        // Gummiheart is a flat Muscle +100, the largest contributor above
+        // that an antidote can clear. The same antidote also removes
+        // Feeling Excited and Industrial Strength Starch, not tried here.
+        if (predictedHP*0.9 > maxHeal && have_effect($effect[Gummiheart]) > 0) {
+            if (item_amount($item[soft green echo eyedrop antidote]) == 0)
+                pullSequence($item[soft green echo eyedrop antidote]);
+            if (item_amount($item[soft green echo eyedrop antidote]) > 0
+                && !cli_execute("uneffect Gummiheart"))
+                print("Couldn't remove Gummiheart before Yog-Urt.", "red");
+            if (have_effect($effect[Gummiheart]) > 0)
+                print("Gummiheart is still up; no antidote to remove it.", "red");
+            else {
+                predictedMus = round(30 * (1+(numeric_modifier("Muscle Percent")/100)))+numeric_modifier("Muscle");
+                predictedHP = round((predictedMus+3)*trueHPPercent()) + numeric_modifier("maximum hp");
+                print ("predicted HP after antidote " + predictedHP);
+            }
+        }
+        if (predictedHP*0.9 > maxHeal)
+            abort("Muscle/HP too high, see if there are any effects you can get rid of");
+    }
+
 //Non-equipment iotm related functions
     boolean parkaForceAvailable(){
         if (have_item($item[jurassic parka]) && to_int(get_property("_spikolodonSpikeUses")) < 5)
@@ -701,7 +772,7 @@ import <seedfinder/seedfinder.ash>;
 
     boolean doSWord(){
         if (have_familiar($familiar[Sword of S Words]) && to_int(get_property("swordOfSWordsMonster")) == 776){
-            if (highShiny() && item_amount($item[sea lasso]) < 6)
+            if (highShiny() && item_amount($item[sea lasso]) < 7)
                 return true;
             if (!have_item($item[closed-circuit pay phone]) && item_amount($item[sea lasso]) < 4)
                 return true;
@@ -1778,6 +1849,15 @@ void fillPrereqs(int outcomeSlot, string pitchType) {
     if (filled < 2)
         abort("Not enough open slots to fill prereqs for outcome at slot " + outcomeSlot);
 }
+boolean canBaseballBanish(int p){
+    if (get_property("pitchNum9") == "")
+        return false;
+    for x from 8 to 6 {
+        if (get_property("pitchNum" + x) != "" || x == p)
+            return true;
+    }
+    return false;
+}
 void baseballD() {
     string [int] lineup = split_string(get_property("baseballTeam"), ",");
     int players;
@@ -1801,7 +1881,7 @@ void baseballD() {
             }
             // Banish (third pitch) only activates if slot 9 is already claimed by another outcome
             if (BanishPitchNum == 0 && $strings[764] contains lineup[x-1]
-                && (YRPitchNum == 9 || FKPitchNum == 9)) {
+                && canBaseballBanish(x)) {
                 BanishPitchNum = x;
                 set_property("pitchNum" + x, "2");
             }
@@ -1882,8 +1962,11 @@ void iotmChecklist() {
         Unwrapped knock-off retro superhero cape, roman candelabra,
         miniature crystal ball, latte lovers member's mug, V for Vivala mask,
         designer sweatpants, tearaway pants, autumn-aton, cosmic bowling ball];
+    // The passive, not its combat skills: mafia learns Micrometeorite,
+    // Macrometeorite and Meteor Shower only by parsing a fight page, so
+    // outside combat have_skill() reads them as absent.
     boolean [skill] iotmSkills = $skills[Just the Facts, Map the Monsters,
-        Macrometeorite, Feel Nostalgic];
+        Meteor Lore, Feel Nostalgic];
     boolean [familiar] iotmFamiliars = $familiars[Grouper Groupie,
         Red-Nosed Snapper, Jill-of-All-Trades, Chest Mimic, Patriotic Eagle,
         Sword of S Words, Peace Turkey, Disgeist, Jumpsuited Hound Dog,
@@ -1900,10 +1983,7 @@ void iotmChecklist() {
     }
     foreach sk in iotmSkills {
         total += 1;
-        // have_skill() can flicker at initialization; the owned guide is accepted as a second signal for Macrometeorite.
-        boolean has = have_skill(sk)
-            || (sk == $skill[Macrometeorite] && have_item($item[Pocket Meteor Guide]));
-        if (has) { owned += 1; print("✓ " + sk, "blue"); }
+        if (have_skill(sk)) { owned += 1; print("✓ " + sk, "blue"); }
         else print("✗ " + sk, "red");
     }
     foreach fam in iotmFamiliars {
@@ -1928,6 +2008,110 @@ void iotmChecklist() {
     print("IOTM check: " + owned + " of " + total + " supported IOTMs owned.");
 }
 
+// Permable skills the route leans on. A skill that stops working the moment
+// the IOTM granting it is gone belongs to iotmChecklist(); these survive a
+// perm, so they are worth their own list. Informational -- nothing aborts.
+record skillNeed {
+    int tier;        // 2 required, 1 big turn saver, 0 optional
+    string why;
+};
+
+skillNeed [skill] routeSkills = {
+    // Required -- the run cannot finish without these.
+    $skill[Saucegeyser]:            new skillNeed(2, "Kills most of what you fight. Without this or Saucestorm the run stops."),
+    $skill[Cannelloni Cocoon]:      new skillNeed(2, "In-run healing."),
+    $skill[Empathy of the Newt]:    new skillNeed(2, "Cast before fighting Shub-Jigguwatt."),
+    $skill[Deep Dark Visions]:      new skillNeed(2, "The only way to learn the third dreadscroll answer."),
+
+    // Big turn savers.
+    $skill[Steely-Eyed Squint]:     new skillNeed(1, "A big once-a-day item drop boost, used to force the drops the run needs."),
+    $skill[Unaccompanied Miner]:    new skillNeed(1, "Five free trips into the mine each day, so you need not pull a lodestone for the teflon ore."),
+    $skill[Transcendent Olfaction]: new skillNeed(1, "Makes the Neptune flytrap, giant squid and Mer-kin tippler turn up far more often."),
+    $skill[Holiday Multitasking]:   new skillNeed(1, "Three crafts a day that cost no adventure."),
+    $skill[Tongue of the Walrus]:   new skillNeed(1, "Clears Beaten Up without spending turns resting."),
+    $skill[Overclock(10)]:          new skillNeed(1, "Your first ten CyberRealm fights each day are free; used for the Mom quest and to recharge the eagle screech."),
+    $skill[Garbage Nova]:           new skillNeed(1, "Extra damage against the school of many. Without it that fight just takes longer."),
+
+    // Optional -- the run copes without any of these.
+    $skill[Saucestorm]:             new skillNeed(0, "Backup finisher if you have no Saucegeyser. You need one of the two."),
+    $skill[Snokebomb]:              new skillNeed(0, "Banishes a monster you would rather not fight."),
+    $skill[Shattering Punch]:       new skillNeed(0, "Kills a monster for free, saving a turn."),
+    $skill[Gingerbread Mob Hit]:    new skillNeed(0, "Kills a monster for free, saving a turn."),
+    $skill[Perpetrate Mild Evil]:   new skillNeed(0, "Extra damage against the shadow slab."),
+    $skill[Raise Backup Dancer]:    new skillNeed(0, "Extra damage in the Naughty Sorceress fight."),
+    $skill[Summon Kokomo Resort Pass]: new skillNeed(0, "A free daily summon, picked up during daily setup."),
+    $skill[The Ode to Booze]:       new skillNeed(0, "More adventures from every drink."),
+    $skill[Ambidextrous Funkslinging]: new skillNeed(0, "Throws two potions at once, halving the fights spent identifying the murky potions."),
+    $skill[Double-Fisted Skull Smashing]: new skillNeed(0, "Lets you wield a weapon in each hand, for better equipment."),
+    $skill[Gallapagosian Mating Call]: new skillNeed(0, "Another way to make a monster reappear, and the only one that works on the black crayon golem."),
+    $skill[Stuffed Mortar Shell]:   new skillNeed(0, "Extra damage while finishing fights without Saucegeyser."),
+    $skill[Bind Spice Ghost]:       new skillNeed(0, "Pastamancer thrall for a little extra damage. Any one of the three is enough."),
+    $skill[Bind Vermincelli]:       new skillNeed(0, "Pastamancer thrall for a little extra damage. Any one of the three is enough."),
+    $skill[Bind Angel Hair Wisp]:   new skillNeed(0, "Pastamancer thrall for a little extra damage. Any one of the three is enough."),
+
+    // Buffs the script puts up before the zones that need them.
+    $skill[Fat Leon's Phat Loot Lyric]: new skillNeed(0, "Cast while the run is hunting a specific item drop."),
+    $skill[The Ballad of Richie Thingfinder]: new skillNeed(0, "Cast while the run is hunting a specific item drop."),
+    $skill[Singer's Faithful Ocelot]: new skillNeed(0, "Cast while the run is hunting a specific item drop."),
+    $skill[Leash of Linguini]:      new skillNeed(0, "Cast while the run is hunting a specific item drop."),
+    $skill[Who's Going to Pay This Drunken Sailor?]: new skillNeed(0, "Cast while the run is hunting a specific item drop."),
+    $skill[Sauce Contemplation]:    new skillNeed(0, "Cast while the run is hunting a specific item drop."),
+    $skill[Donho's Bubbly Ballad]:  new skillNeed(0, "Cast while the run is hunting a specific item drop."),
+    $skill[The Sonata of Sneakiness]: new skillNeed(0, "Fewer combats, so the noncombats the run wants arrive sooner."),
+    $skill[Hide From Seekers]:      new skillNeed(0, "Fewer combats, so the noncombats the run wants arrive sooner."),
+    $skill[Smooth Movement]:        new skillNeed(0, "Fewer combats, so the noncombats the run wants arrive sooner."),
+    $skill[Carlweather's Cantata of Confrontation]: new skillNeed(0, "More combats, for the zones the run needs to fight through."),
+    $skill[Musk of the Moose]:      new skillNeed(0, "More combats, for the zones the run needs to fight through."),
+    $skill[Attract Snakes]:         new skillNeed(0, "More combats, for the zones the run needs to fight through."),
+    $skill[Astral Shell]:           new skillNeed(0, "Elemental resistance for the underwater boss fights."),
+    $skill[Elemental Saucesphere]:  new skillNeed(0, "Elemental resistance for the underwater boss fights."),
+    $skill[Scarysauce]:             new skillNeed(0, "Elemental resistance for the underwater boss fights."),
+    $skill[Carol of the Hells]:     new skillNeed(0, "Buff for the Mer-kin Colosseum fights."),
+    $skill[Elron's Explosive Etude]: new skillNeed(0, "Buff for the Mer-kin Colosseum fights."),
+    $skill[Get Big]:                new skillNeed(0, "Buff for the Mer-kin Colosseum fights."),
+    $skill[The Magical Mojomuscular Melody]: new skillNeed(0, "Buff for the Mer-kin Colosseum fights."),
+    $skill[Manicotti Meditation]:   new skillNeed(0, "Buff for the Mer-kin Colosseum fights."),
+    $skill[Moxie of the Mariachi]:  new skillNeed(0, "Buff for the Mer-kin Colosseum fights."),
+};
+
+
+// A skill you hold only because of your current class is gone next ascension,
+// so an owned-but-unpermed skill is flagged. get_permed_skills() is empty
+// until a charsheet parse fills it, and an empty map suppresses the note
+// rather than marking everything unpermed.
+void printSkillTier(int tier, string label) {
+    boolean [skill] permed = get_permed_skills();
+    print("Skill check — " + label + ":");
+    foreach sk in routeSkills {
+        if (routeSkills[sk].tier != tier)
+            continue;
+        if (!have_skill(sk))
+            print("✗ " + sk + " — " + routeSkills[sk].why, "red");
+        else if (count(permed) > 0 && !(permed contains sk))
+            print("✓ " + sk + " (not permed) — " + routeSkills[sk].why, "blue");
+        else
+            print("✓ " + sk + " — " + routeSkills[sk].why, "blue");
+    }
+}
+
+void skillChecklist() {
+    int owned;
+    int total;
+    int missingRequired;
+    foreach sk in routeSkills {
+        total += 1;
+        if (have_skill(sk))
+            owned += 1;
+        else if (routeSkills[sk].tier == 2)
+            missingRequired += 1;
+    }
+    printSkillTier(2, "required");
+    printSkillTier(1, "big turn savers");
+    printSkillTier(0, "optional");
+    print("Skill check: " + owned + " of " + total + " permable skills owned"
+        + (missingRequired > 0 ? ", " + missingRequired + " REQUIRED missing" : "") + ".");
+}
+
 void pullChecklist() {
     boolean [item] pulls = $items[Mer-kin sneakmask, sea lasso, shark jumper,
         scale-mail underwear, Congressional Medal of Insanity,
@@ -1939,6 +2123,7 @@ void pullChecklist() {
         pulled yellow taffy, stuffed yam stinkbomb, waffle, skate blade,
         null-day exploit, New Age healing crystal, soggy used band-aid,
         damp old wallet, fish sauce, Aldebaran sardines,
+        soft green echo eyedrop antidote,
         pie man was not meant to eat, Handheld Allied radio, Clara's bell,
         stench jelly, peppermint parasol, ink bladder, Mer-kin pinkslip,
         Louder Than Bomb, anchor bomb];

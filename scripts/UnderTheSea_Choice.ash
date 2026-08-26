@@ -1,4 +1,4 @@
-import globals;
+import UnderTheSeaGlobals;
 
 // The wantedMonster table used by the monster-pickers below now lives in
 // globals.ash, because the Time-Spinner needs it from the main script too.
@@ -42,7 +42,6 @@ void main(int whichchoice, string page) {
         case 303:
         case 403:
         case 701:
-        case 1059:
         case 1468:
         case 1471:
         case 1472:
@@ -83,6 +82,18 @@ void main(int whichchoice, string page) {
             break;
 
         // ── More complex cases ────────────────────────────────────────────
+        // Only take the default when mafia has no configured answer of its own.
+        case 1059:
+            if (get_property("choiceAdventure1059") == "")
+                run_choice(1);
+            break;
+
+        // Codpiece: back out of the management NC rather than stranding the
+        // session in it.
+        case 1588:
+            visit_url("main.php");
+            break;
+
         case 1596:
             // Archaeologist's Spade dig. "Dig up a skeleton" is only offered
             // when the dig zone has skeleton monsters, and the zone is the
